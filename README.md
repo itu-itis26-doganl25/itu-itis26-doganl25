@@ -7,7 +7,7 @@ I enjoy building software at the intersection of AI, cloud, and real-world probl
 - ☁️ Cloud infrastructure, DevOps & AI
 - 🎧 Featured project: [Interlude](https://github.com/itu-itis26-doganl25/Interlude-App)
 
-## My contribution cat
+## My contribution cats
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/contribution-cat-dark.svg">
