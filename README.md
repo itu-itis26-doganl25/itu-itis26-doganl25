@@ -1,16 +1,16 @@
-## Hi there 👋
+# Hi, I'm Lara! 🐈‍⬛
 
-<!--
-**itu-itis26-doganl25/itu-itis26-doganl25** is a ✨ _special_ ✨ repository because its `README.md` (this file) appears on your GitHub profile.
+Computer Engineering student at Istanbul Technical University.
 
-Here are some ideas to get you started:
+I enjoy building software at the intersection of AI, cloud, and real-world problems.
 
-- 🔭 I’m currently working on ...
-- 🌱 I’m currently learning ...
-- 👯 I’m looking to collaborate on ...
-- 🤔 I’m looking for help with ...
-- 💬 Ask me about ...
-- 📫 How to reach me: ...
-- 😄 Pronouns: ...
-- ⚡ Fun fact: ...
--->
+- ☁️ Cloud infrastructure, DevOps & AI
+- 🎧 Featured project: [Interlude](https://github.com/itu-itis26-doganl25/Interlude-App)
+
+## My contribution cat
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/contribution-cat-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="assets/contribution-cat-light.svg">
+  <img alt="A black pixel-art cat collecting stars above my GitHub contributions" src="assets/contribution-cat-light.svg">
+</picture>
