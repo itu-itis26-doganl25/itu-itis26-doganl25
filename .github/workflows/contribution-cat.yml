@@ -33,7 +33,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/contribution-garden-v4-light.svg assets/contribution-garden-v4-dark.svg
+          git add assets/contribution-garden-seasonal-light.svg assets/contribution-garden-seasonal-dark.svg assets/profile-banner-seasonal-light.svg assets/profile-banner-seasonal-dark.svg
           if git diff --cached --quiet; then
             echo "Contribution Cat is up to date."
           else

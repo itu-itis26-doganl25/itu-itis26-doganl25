@@ -98,7 +98,7 @@ def cat(p, index):
 </g>'''
 
 # Original scenery in a small pixel grid. The field is the real contribution calendar.
-def scene(theme):
+def scene(theme, season):
     pieces = ['''<g shape-rendering="crispEdges">
 <rect width="900" height="298" fill="#a5c877"/>
 <rect width="900" height="66" fill="#b9e1e3"/>
@@ -156,32 +156,35 @@ def scene(theme):
     for x,y in [(29,86),(135,98),(340,91),(420,101),(500,88),(684,95),(745,101),(880,87)]:
         pieces.extend([rect(x,y,5,2,"#d2b078"),rect(x+7,y+3,3,2,"#dfba83")])
     art = "".join(pieces)
-    if theme != "dark":
-        return art
-    # The same original scenery under a deep blue evening sky.
+    sky,mid,horizon,hill,near,grass,front,tree,leaves,leaflight,path,edge,ink,subtitle = season_palette(theme, season)
+    # Draw the setting sun behind the stepped hills rather than in front of them.
+    art = art.replace('<rect width="900" height="66" fill="#b9e1e3"/>',
+                      sunset_sky(theme, season, 66)+pixel_sun(theme,625,22))
     palette = {
-        "#b9e1e3":"#243653", "#e9f4eb":"#738398", "#d5e9e1":"#596b86",
-        "#9bc68f":"#455d62", "#77aa75":"#375756",
-        "#a5c877":"#446c59", "#b9d489":"#527961",
-        "#cfae79":"#877560", "#ecd3a0":"#a89479", "#d2b078":"#8c765e",
-        "#dfba83":"#b39a77", "#896448":"#4c403b",
-        "#c6a078":"#8b735b", "#b58c64":"#705b49", "#d5b087":"#a28a6e",
-        "#a77754":"#715c53", "#b78960":"#8b7160", "#805b45":"#504a45", "#c79b71":"#9b8069",
-        "#e0b88a":"#a88e75", "#4b805a":"#294f4a", "#6ca268":"#46765b", "#91bc79":"#659474",
-        "#558b58":"#376451", "#77533e":"#543d36", "#ac794c":"#80624b",
-        "#874f48":"#754659", "#c87962":"#a46a73", "#b68c62":"#8c6a5b",
-        "#f0d3a3":"#c0a185", "#d6ad80":"#947965", "#9bd1d3":"#ffdf87",
-        "#6b9c5f":"#79a06d", "#629451":"#76a76b",
+        "#a5c877":grass, "#b9d489":front, "#9bc68f":hill, "#77aa75":near,
+        "#4b805a":tree, "#6ca268":leaves, "#91bc79":leaflight, "#558b58":tree,
+        "#cfae79":edge, "#ecd3a0":path, "#d2b078":edge, "#dfba83":edge,
     }
-    for before, after in palette.items():
-        art = art.replace(before, after)
-    # Stars in the sky and fireflies in the grass, away from the flower tiles.
-    art += '<g shape-rendering="crispEdges"><path d="M628 3H639V7H644V18H639V22H628V18H623V7H628Z" fill="#f2deb0"/><path d="M635 3H639V7H644V18H639V22H632V17H637V10H635Z" fill="#d0bc9a"/></g>'
-    for j, (x, y) in enumerate([(106,9),(145,22),(253,10),(292,16),(386,5),(476,20),(542,12),(588,5),(726,7),(866,16),(20,130),(48,221),(182,265),(466,276),(685,253),(858,261)]):
-        art += (f'<g class="night-spark" style="animation-delay:{j*.29:.2f}s" transform="translate({x} {y})">'
-                '<path d="M-1 -4H1V-1H4V1H1V4H-1V1H-4V-1H-1Z" fill="#fbe9a8"/>'
-                '</g>')
-    return art
+    if season == "winter":
+        palette.update({"#6b9c5f":"#91b0b1","#629451":"#819fa2","#f6df86":"#ffffff"})
+    elif season == "autumn":
+        palette.update({"#6b9c5f":"#aa8751","#629451":"#997243","#f6df86":"#ffd077"})
+    if theme == "dark":
+        palette.update({
+            "#e9f4eb":"#887a94","#d5e9e1":"#71677d",
+            "#896448":"#514046","#c6a078":"#8c7165","#b58c64":"#74594d","#d5b087":"#ac8d77",
+            "#a77754":"#715b58","#b78960":"#8b7165","#805b45":"#504448","#c79b71":"#9b7e70",
+            "#e0b88a":"#a88e79","#77533e":"#543d40","#ac794c":"#80624f",
+            "#874f48":"#75465c","#c87962":"#aa6c77","#b68c62":"#927163",
+            "#f0d3a3":"#c4a48b","#d6ad80":"#997c69","#9bd1d3":"#ffdf87",
+        })
+    else:
+        palette.update({"#e9f4eb":"#fff0df", "#d5e9e1":"#edc6c3"})
+    # Replace original swatches exactly once, avoiding chained replacements.
+    import re
+    art = re.sub(r"#[0-9a-fA-F]{6}", lambda m: palette.get(m[0], m[0]), art)
+    return art + seasonal_particles(theme, season)
+
 
 def tile(x, y, level, label, delay):
     # No square behind an active flower. Petals fill the full 14px tile.
@@ -247,7 +250,114 @@ def butterfly():
 <g class="butterfly-wings"><path d="M-5 -4H-2V-2H0V2H-4V0H-5Z" fill="#f8d88c"/><path d="M0 -2H2V-4H5V0H4V2H0Z" fill="#e8a4a9"/><rect x="-1" y="-2" width="2" height="5" fill="#84634d"/></g></g>'''
 
 
-def render(calendar, theme, preview=False):
+# Seasons follow Istanbul's calendar. Both variants share a sunset palette.
+def current_season(now=None):
+    if now is None:
+        try:
+            from zoneinfo import ZoneInfo
+            now = dt.datetime.now(ZoneInfo("Europe/Istanbul"))
+        except Exception:
+            now = dt.datetime.now(dt.timezone(dt.timedelta(hours=3)))
+    month = now.month
+    return ("winter" if month in (12, 1, 2) else
+            "spring" if month in (3, 4, 5) else
+            "summer" if month in (6, 7, 8) else "autumn")
+
+# sky top / middle / horizon, distant hill, near hill, meadow, foreground,
+# tree shadow / mid / light, path, path edge, title / subtitle
+SEASONS = {
+    "spring": {
+        "light": ("#efafbb","#f8c2b0","#ffdda9","#b2cbab","#83b28a","#a5cf89","#bce0a3","#916782","#da8eaa","#f7b5c7","#edc99d","#cba477","#563f54","#684e5a"),
+        "dark": ("#2e2b51","#594267","#b16e80","#47566a","#365f5a","#466e61","#5a8271","#674b73","#bc749b","#e5a4bd","#a88b83","#78696c","#ffeadb","#f0c7c5"),
+    },
+    "summer": {
+        "light": ("#f4ac9d","#ffc19b","#ffe59c","#9ac48f","#6ba975","#8cbf65","#b0d381","#47754b","#66a460","#a2cf70","#f0c88c","#cea16c","#523d42","#735747"),
+        "dark": ("#30294d","#624565","#bd736e","#47596a","#345b51","#477252","#5f815a","#315347","#559561","#8db87b","#a78970","#806a5c","#ffedd6","#e5c7a9"),
+    },
+    "autumn": {
+        "light": ("#e8a0a3","#f6b28d","#ffd891","#cfad79","#b38a65","#c5a05c","#e2ba76","#955944","#d48146","#efb95c","#f2ce9d","#c79b6e","#603d3a","#795644"),
+        "dark": ("#382a4a","#694460","#c27770","#69606b","#6a624e","#806e48","#a08658","#6b4b51","#b76b4a","#dc9d5a","#af8c73","#80665b","#ffe8cf","#ebbfaa"),
+    },
+    "winter": {
+        "light": ("#d6b7d6","#f2c4c7","#ffdfb3","#b4c5d3","#9dacc8","#d0dfe3","#e8edf0","#76869e","#a9bdcc","#eff6f3","#edcdb6","#ba9da2","#51465f","#6b526a"),
+        "dark": ("#322f54","#625170","#c08487","#5d6687","#697c95","#8aa2b3","#a9bbce","#445b78","#7895ad","#d9e8f1","#a896a6","#786c83","#fff0df","#e9cadc"),
+    },
+}
+
+def season_palette(theme, season):
+    return SEASONS[season][theme]
+
+def sunset_sky(theme, season, height=66):
+    a,b,c,*_ = season_palette(theme, season)
+    return (f'<rect width="900" height="{height}" fill="{a}"/>'
+            f'<rect y="{height//3}" width="900" height="{height-height//3}" fill="{b}"/>'
+            f'<rect y="{2*height//3}" width="900" height="{height-2*height//3}" fill="{c}"/>')
+
+def pixel_sun(theme, x=625, y=19):
+    if theme == "dark":
+        return (f'<g transform="translate({x} {y})" shape-rendering="crispEdges">'
+                '<path d="M-7 -11H7V-7H11V7H7V11H-7V7H-11V-7H-7Z" fill="#f9d5b0"/>'
+                '<path d="M1 -11H7V-7H11V7H7V11H-4V7H4V-7H1Z" fill="#d7a7a4"/></g>')
+    return (f'<g transform="translate({x} {y})" shape-rendering="crispEdges">'
+            '<path d="M-10 -15H10V-10H15V10H10V15H-10V10H-15V-10H-10Z" fill="#ffdf92"/>'
+            '<path d="M-15 4H15V8H12V11H8V15H-8V11H-12V8H-15Z" fill="#ffc178"/></g>')
+
+def seasonal_particles(theme, season, banner=False):
+    # Keep effects in the sky and outer lawn, never over contribution days.
+    positions = ([(28,24),(105,9),(173,19),(244,14),(286,22),(376,6),(475,16),(550,12),(706,18),(868,11)]
+                 if banner else [(106,9),(145,22),(253,10),(292,16),(386,5),(476,20),(542,12),(588,5),(726,7),(866,16),(20,130),(48,221),(182,265),(466,276),(685,253),(858,261)])
+    parts = []
+    for i,(x,y) in enumerate(positions):
+        if season == "winter":
+            shape = '<path d="M-1 -3H1V-1H3V1H1V3H-1V1H-3V-1H-1Z" fill="#fff5ed"/>'
+        elif season == "spring":
+            shape = '<path d="M-3 -2H0V-1H3V1H0V3H-2V1H-3Z" fill="#ffc2d8"/><rect x="-1" y="0" width="2" height="1" fill="#e889ac"/>'
+        elif season == "autumn":
+            shape = '<path d="M-2 -3H1V-2H3V1H1V3H-2V1H-3V-1H-2Z" fill="#ffb15d"/><rect x="0" y="1" width="1" height="2" fill="#c86a43"/>'
+        elif theme == "dark":
+            shape = '<path d="M-1 -3H1V-1H3V1H1V3H-1V1H-3V-1H-1Z" fill="#ffe0a2"/>'
+        else:
+            shape = '<rect x="-1" y="-1" width="2" height="2" fill="#ffefaf"/>'
+        parts.append(f'<g transform="translate({x} {y})"><g class="season-fx" style="animation-delay:{i*.39:.2f}s">{shape}</g></g>')
+    if theme == "dark" and season != "summer":
+        for i,(x,y) in enumerate([(55,6),(215,5),(332,13),(471,4),(581,10),(749,11),(835,3)]):
+            parts.append(f'<g transform="translate({x} {y})"><g class="night-spark" style="animation-delay:{i*.63:.2f}s"><path d="M-1 -3H1V-1H3V1H1V3H-1V1H-3V-1H-1Z" fill="#ffe6af"/></g></g>')
+    return "".join(parts)
+
+def render_banner(theme, season=None):
+    season = season or current_season()
+    sky,mid,horizon,hill,near,grass,front,tree,leaves,leaflight,path,edge,ink,subtitle = season_palette(theme, season)
+    cloud = "#f9e1df" if theme == "light" else "#8b7897"
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 150" width="900" height="150" role="img" aria-labelledby="title">
+<title id="title">Hi, I'm Lara! AI, Cloud, and Software Engineering</title>
+<style>
+.night-spark {{animation:glimmer 3s steps(3,end) infinite alternate;}}
+@keyframes glimmer {{0%,100% {{opacity:.9}} 50% {{opacity:.2}}}}
+.season-fx {{animation:drift-particle 5s ease-in-out infinite alternate;}}
+@keyframes drift-particle {{0% {{transform:translate(-3px,-4px);opacity:.65}} 100% {{transform:translate(5px,5px);opacity:1}}}}
+.cloud {{animation:drift 14s ease-in-out infinite alternate;}}
+@keyframes drift {{from {{transform:translateX(-8px)}} to {{transform:translateX(12px)}}}}
+@media(prefers-reduced-motion:reduce) {{g {{animation:none!important;}}}}
+</style>
+<g shape-rendering="crispEdges">
+{sunset_sky(theme,season,118)}
+{pixel_sun(theme,794,41)}
+<g class="cloud" fill="{cloud}"><path d="M37 47H46V41H59V32H75V39H94V44H109V54H37Z"/><path d="M657 35H668V27H684V22H702V28H716V35H733V43H657Z"/></g>
+<path d="M0 90H26V80H56V70H87V63H129V72H151V81H180V90H224V80H261V74H300V84H339V95H379V83H423V73H472V79H521V93H563V79H613V66H653V75H687V85H734V78H779V70H820V81H857V75H900V150H0Z" fill="{hill}"/>
+<path d="M0 109H47V100H88V94H126V100H173V110H217V105H262V97H310V103H367V112H424V103H479V96H529V105H585V111H634V101H688V96H737V106H799V112H852V99H900V150H0Z" fill="{near}"/>
+<path d="M0 132H69V127H130V133H200V128H272V134H346V129H424V134H500V128H580V134H650V128H728V133H805V126H900V150H0Z" fill="{front}"/>
+{seasonal_particles(theme,season,True)}
+</g>
+<g font-family="ui-monospace,SFMono-Regular,Consolas,monospace" text-anchor="middle">
+<text x="450" y="60" font-size="34" font-weight="700" fill="{ink}">Hi, I'm Lara!</text>
+<text x="450" y="84" font-size="13" font-weight="500" fill="{subtitle}">AI · Cloud · Software Engineering</text>
+</g>
+</svg>'''
+
+
+
+def render(calendar, theme, preview=False, season=None):
+    season = season or current_season()
     if theme not in THEMES:
         raise ValueError("Unknown theme")
     weeks = calendar["weeks"][-53:]
@@ -279,6 +389,8 @@ def render(calendar, theme, preview=False):
 @keyframes step-a {{0%,49% {{opacity:1;}} 50%,100% {{opacity:0;}}}}
 @keyframes step-b {{0%,49% {{opacity:0;}} 50%,100% {{opacity:1;}}}}
 @keyframes tail {{from {{transform:rotate(-7deg);}} to {{transform:rotate(7deg);}}}}
+ .season-fx {{animation:drift-particle 5s ease-in-out infinite alternate;}}
+@keyframes drift-particle {{0% {{transform:translate(-3px,-4px);opacity:.65}} 100% {{transform:translate(5px,5px);opacity:1}}}}
 .night-spark {{animation:glimmer 3.6s steps(3,end) infinite alternate;}}
 @keyframes glimmer {{0%,100% {{opacity:.94}} 50% {{opacity:.2}}}}
 .flower-bloom {{transform-box:fill-box;transform-origin:center bottom;animation:bloom .72s steps(4,end) both;}}
@@ -320,7 +432,7 @@ def render(calendar, theme, preview=False):
 .sitting-tail {{transform-origin:22px 20px;animation:tail 2s steps(2,end) infinite alternate;}}
 @media(prefers-reduced-motion:reduce) {{g {{animation:none!important;}} .flower-bloom {{opacity:1;transform:none;}}}}
 </style>
-{scene(theme)}
+{scene(theme, season)}
 {field}
 <g class="wander" transform="translate(5 145)"><g class="wander-dir"><g class="wander-walk">{cat(CATS[0],0)}</g><g class="wander-rest">{sitting_cat("black")}</g></g></g>
 <g transform="translate(288 252)">{sleeping_cat()}</g>
@@ -353,8 +465,11 @@ def main():
     calendar = preview_calendar() if args.preview else fetch(args.login)
     out = ROOT / "assets"
     out.mkdir(exist_ok=True)
+    season = current_season()
     for theme in THEMES:
-        (out / f"contribution-garden-v4-{theme}.svg").write_text(render(calendar, theme, args.preview), encoding="utf-8")
+        (out / f"contribution-garden-seasonal-{theme}.svg").write_text(render(calendar, theme, args.preview, season), encoding="utf-8")
+        (out / f"profile-banner-seasonal-{theme}.svg").write_text(render_banner(theme, season), encoding="utf-8")
+    print(f"Rendered {season} sunset / twilight themes.")
     print("Rendered both themes.")
 
 if __name__ == "__main__":
