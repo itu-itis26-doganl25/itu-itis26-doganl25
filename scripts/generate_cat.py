@@ -158,21 +158,30 @@ def scene():
     return "".join(pieces)
 
 def tile(x, y, level, label, delay):
-    # Bare soil for inactive days. More active days have richer flowers.
-    soil = ["#dfbf94","#e7cb9f","#eacfa7","#efd6af","#f1d8b1"][level]
-    base = (f'<g transform="translate({x},{y})"><title>{label}</title>'
-            f'<rect width="12" height="12" rx="1" fill="{soil}"/>'
-            '<path d="M2 9H10V10H2Z" fill="#cba77e" opacity=".55"/>')
+    base = (
+        f'<g transform="translate({x},{y})">'
+        f'<title>{label}</title>'
+    )
+
     if not level:
-        return base + '</g>'
-    blossom = ["", "#f7e6a0", "#f3c96e", "#e99a9e", "#d78db1"][level]
-    shadow = ["", "#d3ae5f", "#d29b49", "#bd707c", "#a85b82"][level]
-    # Stem, leaves and five-petal pixel bloom.
-    return base + (f'<g class="flower-bloom" style="animation-delay:{delay:.2f}s" shape-rendering="crispEdges">'
-                   '<path d="M5 5H7V11H5ZM2 7H5V9H3V8H2ZM7 7H10V8H9V9H7Z" fill="#648b53"/>'
-                   f'<path d="M4 1H8V3H10V6H8V8H4V6H2V3H4Z" fill="{shadow}"/>'
-                   f'<path d="M4 1H7V3H9V5H7V7H4V5H3V3H4Z" fill="{blossom}"/>'
-                   '<rect x="5" y="3" width="2" height="2" fill="#faedb0"/></g></g>')
+        return base + (
+            '<rect width="12" height="12" rx="1" fill="#dfbf94"/>'
+            '<path d="M2 9H10V10H2Z" fill="#cba77e"/>'
+            '</g>'
+        )
+
+    colors = ["", "#f0d477", "#eba557", "#e694a5", "#c89bda"]
+    color = colors[level]
+
+    return base + (
+        f'<g class="flower-bloom" style="animation-delay:{delay:.2f}s"'
+        ' shape-rendering="crispEdges">'
+        '<path d="M4 0H8V2H10V1H11V2H12V5H10V7H12V10H11V11H10V10H8V12H4V10H2V11H1V10H0V7H2V5H0V2H1V1H2V2H4Z"'
+        f' fill="{color}"/>'
+        '<rect x="4" y="4" width="4" height="4" fill="#b78448"/>'
+        '<rect x="5" y="5" width="2" height="2" fill="#fff2b3"/>'
+        '</g></g>'
+    )
 
 def sleeping_cat():
     return '''<g transform="scale(2.35)" shape-rendering="crispEdges">
