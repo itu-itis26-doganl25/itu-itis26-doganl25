@@ -98,7 +98,7 @@ def cat(p, index):
 </g>'''
 
 # Original scenery in a small pixel grid. The field is the real contribution calendar.
-def scene():
+def scene(theme):
     pieces = ['''<g shape-rendering="crispEdges">
 <rect width="900" height="298" fill="#a5c877"/>
 <rect width="900" height="66" fill="#b9e1e3"/>
@@ -155,33 +155,51 @@ def scene():
     # Quiet path texture.
     for x,y in [(29,86),(135,98),(340,91),(420,101),(500,88),(684,95),(745,101),(880,87)]:
         pieces.extend([rect(x,y,5,2,"#d2b078"),rect(x+7,y+3,3,2,"#dfba83")])
-    return "".join(pieces)
+    art = "".join(pieces)
+    if theme != "dark":
+        return art
+    # The same original scenery under a deep blue evening sky.
+    palette = {
+        "#b9e1e3":"#243653", "#e9f4eb":"#738398", "#d5e9e1":"#596b86",
+        "#9bc68f":"#455d62", "#77aa75":"#375756",
+        "#a5c877":"#446c59", "#b9d489":"#527961",
+        "#cfae79":"#877560", "#ecd3a0":"#a89479", "#d2b078":"#8c765e",
+        "#dfba83":"#b39a77", "#896448":"#4c403b",
+        "#c6a078":"#8b735b", "#b58c64":"#705b49", "#d5b087":"#a28a6e",
+        "#a77754":"#715c53", "#b78960":"#8b7160", "#805b45":"#504a45", "#c79b71":"#9b8069",
+        "#e0b88a":"#a88e75", "#4b805a":"#294f4a", "#6ca268":"#46765b", "#91bc79":"#659474",
+        "#558b58":"#376451", "#77533e":"#543d36", "#ac794c":"#80624b",
+        "#874f48":"#754659", "#c87962":"#a46a73", "#b68c62":"#8c6a5b",
+        "#f0d3a3":"#c0a185", "#d6ad80":"#947965", "#9bd1d3":"#ffdf87",
+        "#6b9c5f":"#79a06d", "#629451":"#76a76b",
+    }
+    for before, after in palette.items():
+        art = art.replace(before, after)
+    # Stars in the sky and fireflies in the grass, away from the flower tiles.
+    art += '<g shape-rendering="crispEdges"><path d="M628 3H639V7H644V18H639V22H628V18H623V7H628Z" fill="#f2deb0"/><path d="M635 3H639V7H644V18H639V22H632V17H637V10H635Z" fill="#d0bc9a"/></g>'
+    for j, (x, y) in enumerate([(106,9),(145,22),(253,10),(292,16),(386,5),(476,20),(542,12),(588,5),(726,7),(866,16),(20,130),(48,221),(182,265),(466,276),(685,253),(858,261)]):
+        art += (f'<g class="night-spark" style="animation-delay:{j*.29:.2f}s" transform="translate({x} {y})">'
+                '<path d="M-1 -4H1V-1H4V1H1V4H-1V1H-4V-1H-1Z" fill="#fbe9a8"/>'
+                '</g>')
+    return art
 
 def tile(x, y, level, label, delay):
-    base = (
-        f'<g transform="translate({x},{y})">'
-        f'<title>{label}</title>'
-    )
-
+    # No square behind an active flower. Petals fill the full 14px tile.
     if not level:
-        return base + (
-            '<rect width="12" height="12" rx="1" fill="#dfbf94"/>'
-            '<path d="M2 9H10V10H2Z" fill="#cba77e"/>'
-            '</g>'
-        )
-
-    colors = ["", "#f0d477", "#eba557", "#e694a5", "#c89bda"]
-    color = colors[level]
-
-    return base + (
-        f'<g class="flower-bloom" style="animation-delay:{delay:.2f}s"'
-        ' shape-rendering="crispEdges">'
-        '<path d="M4 0H8V2H10V1H11V2H12V5H10V7H12V10H11V11H10V10H8V12H4V10H2V11H1V10H0V7H2V5H0V2H1V1H2V2H4Z"'
-        f' fill="{color}"/>'
-        '<rect x="4" y="4" width="4" height="4" fill="#b78448"/>'
-        '<rect x="5" y="5" width="2" height="2" fill="#fff2b3"/>'
-        '</g></g>'
-    )
+        return (f'<g transform="translate({x},{y})"><title>{label}</title>'
+                '<rect width="12" height="12" rx="1" fill="#dfbf94"/>'
+                '<path d="M2 9H10V10H2Z" fill="#cba77e"/></g>')
+    shades = ["", "#c78a16", "#c44e1d", "#b62e61", "#793cb8"]
+    colors = ["", "#ffd437", "#ff8d35", "#ff5897", "#c383ff"]
+    lights = ["", "#fff190", "#ffb36b", "#ff9cc7", "#e4baff"]
+    # A larger, eight-petal blossom with crisp highlights and a golden center.
+    return (f'<g transform="translate({x-1},{y-1})"><title>{label}</title>'
+            f'<g class="flower-bloom" style="animation-delay:{delay:.2f}s" shape-rendering="crispEdges">'
+            f'<path d="M5 0H9V2H11V1H12V2H13V3H14V6H12V8H14V11H13V12H12V13H11V12H9V14H5V12H3V13H2V12H1V11H0V8H2V6H0V3H1V2H2V1H3V2H5Z" fill="{shades[level]}"/>'
+            f'<path d="M5 1H9V3H11V2H12V3H13V6H11V8H13V11H12V12H11V11H9V13H5V11H3V12H2V11H1V8H3V6H1V3H2V2H3V3H5Z" fill="{colors[level]}"/>'
+            f'<path d="M5 1H8V3H5ZM1 3H3V5H1ZM10 3H12V5H10ZM3 9H5V11H3Z" fill="{lights[level]}"/>'
+            '<path d="M5 5H9V9H5Z" fill="#aa7138"/><path d="M5 5H8V8H5Z" fill="#fff2a3"/><rect x="6" y="6" width="2" height="2" fill="#ffce46"/>'
+            '</g></g>')
 
 def sleeping_cat():
     return '''<g transform="scale(2.35)" shape-rendering="crispEdges">
@@ -245,6 +263,9 @@ def render(calendar, theme, preview=False):
             level = 0 if not n else min(4, 1 + int(3 * (n / highest) ** .45))
             label = html.escape(f'{d["date"]}: {n} contribution{"s" if n != 1 else ""}')
             cells.append(tile(START_X+i*STEP, TOP_Y+weekday*STEP, level, label, .035*i+.08*weekday))
+    field = "".join(cells)
+    if theme == "dark":
+        field = field.replace('fill="#dfbf94"', 'fill="#8a745d"').replace('fill="#cba77e"', 'fill="#6d5849"')
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" viewBox="0 0 {WIDTH} {HEIGHT}" role="img" aria-labelledby="title desc">
 <title id="title">Lara's Contribution Garden</title><desc id="desc">An original pixel-art farm with four cats and flowers blooming on days with GitHub contributions. Inactive days remain bare soil.</desc>
 <style>
@@ -258,6 +279,8 @@ def render(calendar, theme, preview=False):
 @keyframes step-a {{0%,49% {{opacity:1;}} 50%,100% {{opacity:0;}}}}
 @keyframes step-b {{0%,49% {{opacity:0;}} 50%,100% {{opacity:1;}}}}
 @keyframes tail {{from {{transform:rotate(-7deg);}} to {{transform:rotate(7deg);}}}}
+.night-spark {{animation:glimmer 3.6s steps(3,end) infinite alternate;}}
+@keyframes glimmer {{0%,100% {{opacity:.94}} 50% {{opacity:.2}}}}
 .flower-bloom {{transform-box:fill-box;transform-origin:center bottom;animation:bloom .72s steps(4,end) both;}}
 @keyframes bloom {{0% {{transform:scale(.2);opacity:0;}} 100% {{transform:scale(1);opacity:1;}}}}
 .wander {{animation:wander 39s linear infinite;}}
@@ -297,8 +320,8 @@ def render(calendar, theme, preview=False):
 .sitting-tail {{transform-origin:22px 20px;animation:tail 2s steps(2,end) infinite alternate;}}
 @media(prefers-reduced-motion:reduce) {{g {{animation:none!important;}} .flower-bloom {{opacity:1;transform:none;}}}}
 </style>
-{scene()}
-{''.join(cells)}
+{scene(theme)}
+{field}
 <g class="wander" transform="translate(5 145)"><g class="wander-dir"><g class="wander-walk">{cat(CATS[0],0)}</g><g class="wander-rest">{sitting_cat("black")}</g></g></g>
 <g transform="translate(288 252)">{sleeping_cat()}</g>
 <g transform="translate(576 60)">{sitting_cat()}</g>
@@ -331,7 +354,7 @@ def main():
     out = ROOT / "assets"
     out.mkdir(exist_ok=True)
     for theme in THEMES:
-        (out / f"contribution-cat-{theme}.svg").write_text(render(calendar, theme, args.preview), encoding="utf-8")
+        (out / f"contribution-garden-v4-{theme}.svg").write_text(render(calendar, theme, args.preview), encoding="utf-8")
     print("Rendered both themes.")
 
 if __name__ == "__main__":

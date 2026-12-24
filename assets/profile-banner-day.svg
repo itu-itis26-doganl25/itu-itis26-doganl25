@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 150" width="900" height="150" role="img" aria-labelledby="title">
+<title id="title">Hi, I'm Lara! AI, Cloud, and Software Engineering</title>
+<style>
+.twinkle {animation:twinkle 2.8s steps(3,end) infinite alternate;}
+@keyframes twinkle {0%,100% {opacity:.95} 50% {opacity:.22}}
+.cloud {animation:drift 13s ease-in-out infinite alternate;}
+@keyframes drift {from {transform:translateX(-8px)} to {transform:translateX(12px)}}
+@media(prefers-reduced-motion:reduce) {g {animation:none!important;}}
+</style>
+<g shape-rendering="crispEdges">
+<rect width="900" height="150" fill="#b9e1e3"/>
+<path d="M786 12H806V18H813V37H807V44H786V38H779V19H786Z" fill="#f9d77e"/>
+<g class="cloud" fill="#f3f7e9"><path d="M40 41H49V35H61V28H77V34H94V39H107V48H40Z"/><path d="M658 31H669V23H685V18H703V24H716V31H733V39H658Z"/></g>
+<path d="M0 90H26V80H56V70H87V63H129V72H151V81H180V90H224V80H261V74H300V84H339V95H379V83H423V73H472V79H521V93H563V79H613V66H653V75H687V85H734V78H779V70H820V81H857V75H900V150H0Z" fill="#9bc68f"/>
+<path d="M0 109H47V100H88V94H126V100H173V110H217V105H262V97H310V103H367V112H424V103H479V96H529V105H585V111H634V101H688V96H737V106H799V112H852V99H900V150H0Z" fill="#77aa75"/>
+<path d="M0 132H69V127H130V133H200V128H272V134H346V129H424V134H500V128H580V134H650V128H728V133H805V126H900V150H0Z" fill="#a5c877"/>
+<g transform="translate(35 116)"><path d="M-1 0H1V9H-1Z" fill="#538459"/><path d="M-2 -5H2V-3H5V1H2V4H-2V1H-5V-3H-2Z" fill="#ffd557"/><rect x="-1" y="-1" width="2" height="2" fill="#f9e8a4"/></g><g transform="translate(96 130)"><path d="M-1 0H1V9H-1Z" fill="#538459"/><path d="M-2 -5H2V-3H5V1H2V4H-2V1H-5V-3H-2Z" fill="#ef8f99"/><rect x="-1" y="-1" width="2" height="2" fill="#f9e8a4"/></g><g transform="translate(175 121)"><path d="M-1 0H1V9H-1Z" fill="#538459"/><path d="M-2 -5H2V-3H5V1H2V4H-2V1H-5V-3H-2Z" fill="#d6a1ef"/><rect x="-1" y="-1" width="2" height="2" fill="#f9e8a4"/></g><g transform="translate(248 130)"><path d="M-1 0H1V9H-1Z" fill="#538459"/><path d="M-2 -5H2V-3H5V1H2V4H-2V1H-5V-3H-2Z" fill="#ffd557"/><rect x="-1" y="-1" width="2" height="2" fill="#f9e8a4"/></g><g transform="translate(644 126)"><path d="M-1 0H1V9H-1Z" fill="#538459"/><path d="M-2 -5H2V-3H5V1H2V4H-2V1H-5V-3H-2Z" fill="#ef8f99"/><rect x="-1" y="-1" width="2" height="2" fill="#f9e8a4"/></g><g transform="translate(725 118)"><path d="M-1 0H1V9H-1Z" fill="#538459"/><path d="M-2 -5H2V-3H5V1H2V4H-2V1H-5V-3H-2Z" fill="#d6a1ef"/><rect x="-1" y="-1" width="2" height="2" fill="#f9e8a4"/></g><g transform="translate(794 128)"><path d="M-1 0H1V9H-1Z" fill="#538459"/><path d="M-2 -5H2V-3H5V1H2V4H-2V1H-5V-3H-2Z" fill="#ffd557"/><rect x="-1" y="-1" width="2" height="2" fill="#f9e8a4"/></g><g transform="translate(862 117)"><path d="M-1 0H1V9H-1Z" fill="#538459"/><path d="M-2 -5H2V-3H5V1H2V4H-2V1H-5V-3H-2Z" fill="#ef8f99"/><rect x="-1" y="-1" width="2" height="2" fill="#f9e8a4"/></g>
+</g>
+<g font-family="ui-monospace,SFMono-Regular,Consolas,monospace" text-anchor="middle">
+<text x="450" y="60" font-size="34" font-weight="700" fill="#2b423d">Hi, I'm Lara!</text>
+<text x="450" y="84" font-size="13" font-weight="500" fill="#4c6258">AI · Cloud · Software Engineering</text>
+</g>
+</svg>
