@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render Lara's original Contribution Cat SVGs from the public contribution calendar."""
+"""Render Lara's original Contribution Garden SVGs from the public contribution calendar."""
 import argparse
 import datetime as dt
 import html
@@ -21,12 +21,10 @@ query($login: String!) {
 }
 """
 ROOT = Path(__file__).resolve().parents[1]
-WIDTH, HEIGHT = 900, 190
-START_X, STEP, TOP_Y = 54, 15, 78
-DURATION = 12
-# The user asked for a white background in both GitHub themes.
-THEMES = {name: dict(bg="#ffffff", grid=("#f0efeb", "#f7eccd", "#efda9f", "#e2bd66", "#c7973e"),
-                     star="#e6b94d") for name in ("light", "dark")}
+WIDTH, HEIGHT = 900, 298
+START_X, STEP, TOP_Y = 77, 14, 127
+# Both GitHub themes share the original sunny farm scene.
+THEMES = ("light", "dark")
 CATS = [
     dict(name="black", outline="#292733", fur="#454151", shade="#34313f", highlight="#777284", muzzle="#5f5869", eyes="#f6d883", ear="#cf929c"),
     dict(name="ginger", outline="#87543d", fur="#e8a264", shade="#be7546", highlight="#f5c284", muzzle="#fff0d9", eyes="#533e34", ear="#e6a5a1"),
@@ -50,11 +48,6 @@ def fetch(login):
                            json.dumps(data.get("errors", [])))
     return data["data"]["user"]["contributionsCollection"]["contributionCalendar"]
 
-def star(x, y, color):
-    return (f'<g transform="translate({x} {y})" fill="{color}" shape-rendering="crispEdges">'
-            '<path d="M-1 -5H1V-1H5V1H1V5H-1V1H-5V-1H-1Z"/>'
-            '<rect x="-1" y="-1" width="2" height="2" fill="#fff5c7"/></g>')
-
 def cat(p, index):
     # Hand-drawn, original pixel sprites: cozy farm-cat proportions, no borrowed game assets.
     o, f, s, h, m, e, ear = (p[k] for k in ("outline", "fur", "shade", "highlight", "muzzle", "eyes", "ear"))
@@ -69,7 +62,7 @@ def cat(p, index):
     # Paws extend below the body. Two offset frames produce a walking cycle.
     return f'''
 <g class="cat-sprite cat-{index}" transform="scale({SIZE})" shape-rendering="crispEdges">
-  <path d="M4 20H28V21H4Z" fill="#eeeae3"/>
+  <path d="M4 20H28V21H4Z" fill="#b99b71" opacity=".7"/>
   <g class="tail">
     <path d="M6 15H3V13H1V10H0V6H2V5H4V7H3V10H4V12H7Z" fill="{o}"/>
     <path d="M6 14H4V12H2V8H3V11H4V13H6Z" fill="{s}"/>
@@ -104,71 +97,205 @@ def cat(p, index):
   </g>
 </g>'''
 
+# Original scenery in a small pixel grid. The field is the real contribution calendar.
+def scene():
+    pieces = ['''<g shape-rendering="crispEdges">
+<rect width="900" height="298" fill="#a5c877"/>
+<rect width="900" height="66" fill="#b9e1e3"/>
+<path d="M0 51H32V43H58V36H98V29H142V37H173V45H210V58H246V49H274V38H316V27H354V36H384V45H426V56H458V46H493V35H535V28H574V37H614V50H656V42H701V33H741V41H780V50H840V38H876V29H900V66H0Z" fill="#9bc68f"/>
+<path d="M0 61H38V56H88V49H130V54H182V62H223V55H276V47H319V51H354V59H411V51H469V46H526V53H581V58H640V49H701V55H746V63H798V53H852V46H900V76H0Z" fill="#77aa75"/>
+<path d="M0 78H40V72H122V75H199V70H296V75H369V72H457V76H530V72H620V76H697V70H790V74H861V71H900V109H860V107H780V113H661V108H536V112H439V109H335V113H248V108H153V112H48V109H0Z" fill="#cfae79"/>
+<path d="M0 82H40V77H120V80H200V75H297V80H370V77H457V81H530V77H620V81H697V75H791V79H860V76H900V103H860V102H780V107H661V103H536V106H439V104H335V108H248V103H153V106H48V104H0Z" fill="#ecd3a0"/>
+<path d="M0 229H52V234H148V229H243V233H344V229H433V235H528V230H631V234H723V229H827V233H900V284H838V280H732V284H630V280H536V285H447V281H350V285H243V280H149V285H51V280H0Z" fill="#b9d489"/>
+<!-- Warm tilled field with a pixel-stepped border -->
+<path d="M67 119H74V114H826V119H833V233H826V238H74V233H67Z" fill="#896448"/>
+<path d="M72 120H78V119H822V120H828V232H72Z" fill="#c6a078"/>
+<path d="M74 122H826V230H74Z" fill="#b58c64"/>
+<path d="M74 122H826V125H74Z" fill="#d5b087"/>
+</g>''']
+    def rect(x,y,w,h,c):
+        return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{c}"/>'
+    def cloud(x,y,w):
+        return (f'<g transform="translate({x},{y})" shape-rendering="crispEdges"><path d="M0 13H7V7H20V2H33V7H44V10H{w}V21H0Z" fill="#e9f4eb"/><path d="M7 17H{w-4}V21H7Z" fill="#d5e9e1"/></g>')
+    pieces += [cloud(168,10,62), cloud(430,4,78), cloud(670,15,65)]
+    # Fence, set behind the path and the cats.
+    for x in range(111,752,40):
+        pieces.append(rect(x,55,38,4,"#a77754"))
+        pieces.append(rect(x,65,38,4,"#b78960"))
+        pieces.append(rect(x,49,5,24,"#805b45"))
+        pieces.append(rect(x+1,49,3,23,"#c79b71"))
+        pieces.append(rect(x+1,47,3,3,"#e0b88a"))
+    # Individual hand-drawn props, not copied from any game.
+    pieces.append('''<g transform="translate(17 7)" shape-rendering="crispEdges">
+<path d="M27 43H39V69H25V62H30V49Z" fill="#77533e"/>
+<path d="M29 41H34V65H29Z" fill="#ac794c"/>
+<path d="M8 17H15V9H27V4H46V9H57V17H66V33H61V41H48V46H22V42H10V36H3V24H8Z" fill="#4b805a"/>
+<path d="M12 17H19V11H31V7H44V13H54V20H62V31H56V36H44V40H24V36H13V32H8V25H12Z" fill="#6ca268"/>
+<path d="M19 16H30V12H42V17H35V21H22V25H14V20H19Z" fill="#91bc79"/>
+<path d="M42 27H55V32H49V36H37V32H42Z" fill="#558b58"/>
+</g>
+<g transform="translate(761 5)" shape-rendering="crispEdges">
+<path d="M3 32H15V23H28V12H40V1H50V12H62V23H74V32H85V39H3Z" fill="#874f48"/>
+<path d="M5 31H19V21H31V11H40V5H49V11H59V21H70V31H83V35H5Z" fill="#c87962"/>
+<path d="M14 36H74V70H14Z" fill="#b68c62"/>
+<path d="M18 40H70V66H18Z" fill="#f0d3a3"/>
+<path d="M18 50H70V52H18ZM18 60H70V62H18Z" fill="#d6ad80"/>
+<path d="M38 44H53V70H38Z" fill="#865e4a"/><path d="M41 47H50V70H41Z" fill="#ad805b"/>
+<rect x="47" y="57" width="2" height="2" fill="#f7dc9a"/>
+<path d="M22 44H33V56H22Z" fill="#956c50"/>
+<rect x="24" y="46" width="7" height="8" fill="#9bd1d3"/>
+<path d="M59 44H68V56H59Z" fill="#956c50"/>
+<rect x="61" y="46" width="5" height="8" fill="#9bd1d3"/>
+</g>''')
+    # Small original wildflowers and grass tufts in the margins, not over the grid.
+    for x,y in [(15,119),(24,211),(41,252),(159,256),(211,283),(398,244),(463,277),(516,247),(658,281),(705,255),(853,242),(871,119),(880,207)]:
+        pieces.append(f'<g transform="translate({x},{y})" shape-rendering="crispEdges"><path d="M0 5H2V1H4V5H6V3H8V8H0Z" fill="#6b9c5f"/><rect x="3" y="0" width="2" height="2" fill="#f6df86"/></g>')
+    for x,y,color in [(22,244,"#f9e6aa"),(55,273,"#e6a6ae"),(184,242,"#f6e0a0"),(405,274,"#edaab3"),(462,250,"#f2dd98"),(558,283,"#f6e6ae"),(675,247,"#e8a8a8"),(865,258,"#f7e4a5"),(886,279,"#e1a1ad"),(872,151,"#f9e7ae")]:
+        pieces.append(f'<g transform="translate({x},{y})" shape-rendering="crispEdges"><path d="M0 5H3V11H1V8H-2V6H0Z" fill="#629451"/><path d="M-2 0H0V-2H3V0H5V3H3V5H0V3H-2Z" fill="{color}"/><rect x="1" y="1" width="2" height="2" fill="#c68a50"/></g>')
+    # Quiet path texture.
+    for x,y in [(29,86),(135,98),(340,91),(420,101),(500,88),(684,95),(745,101),(880,87)]:
+        pieces.extend([rect(x,y,5,2,"#d2b078"),rect(x+7,y+3,3,2,"#dfba83")])
+    return "".join(pieces)
+
+def tile(x, y, level, label, delay):
+    # Bare soil for inactive days. More active days have richer flowers.
+    soil = ["#dfbf94","#e7cb9f","#eacfa7","#efd6af","#f1d8b1"][level]
+    base = (f'<g transform="translate({x},{y})"><title>{label}</title>'
+            f'<rect width="12" height="12" rx="1" fill="{soil}"/>'
+            '<path d="M2 9H10V10H2Z" fill="#cba77e" opacity=".55"/>')
+    if not level:
+        return base + '</g>'
+    blossom = ["", "#f7e6a0", "#f3c96e", "#e99a9e", "#d78db1"][level]
+    shadow = ["", "#d3ae5f", "#d29b49", "#bd707c", "#a85b82"][level]
+    # Stem, leaves and five-petal pixel bloom.
+    return base + (f'<g class="flower-bloom" style="animation-delay:{delay:.2f}s" shape-rendering="crispEdges">'
+                   '<path d="M5 5H7V11H5ZM2 7H5V9H3V8H2ZM7 7H10V8H9V9H7Z" fill="#648b53"/>'
+                   f'<path d="M4 1H8V3H10V6H8V8H4V6H2V3H4Z" fill="{shadow}"/>'
+                   f'<path d="M4 1H7V3H9V5H7V7H4V5H3V3H4Z" fill="{blossom}"/>'
+                   '<rect x="5" y="3" width="2" height="2" fill="#faedb0"/></g></g>')
+
+def sleeping_cat():
+    return '''<g transform="scale(2.35)" shape-rendering="crispEdges">
+<path d="M2 15H27V17H2Z" fill="#98b875"/>
+<g class="sleep-breath">
+<path d="M3 8H6V5H10V3H18V4H22V6H27V8H29V13H27V15H5V13H2V10H3Z" fill="#87543d"/>
+<path d="M4 9H7V6H11V4H18V5H21V7H26V9H28V12H26V14H6V12H3V10H4Z" fill="#e8a264"/>
+<path d="M8 7H11V5H16V6H19V9H17V7H12V9H8Z" fill="#be7546"/>
+<path d="M21 5H23V2H25V5H27V3H28V8H29V12H27V14H21V13H19V10H20V7H21Z" fill="#87543d"/>
+<path d="M22 6H24V4H25V6H27V5H28V11H27V13H21V12H20V10H21V7H22Z" fill="#f1b779"/>
+<path d="M21 10H23V11H21ZM25 10H27V11H25Z" fill="#87543d"/>
+<path d="M23 12H26V13H23Z" fill="#fff0d9"/><rect x="24" y="11" width="1" height="1" fill="#d48c93"/>
+<path d="M6 12H13V10H17V11H15V13H12V14H6Z" fill="#f9ca8b"/>
+</g>
+<g class="sleep-tail"><path d="M4 9H2V11H3V13H9V12H15V10H18V11H19V13H16V15H5V14H2V12H1V10H2V8H4Z" fill="#87543d"/><path d="M3 9V12H9V13H15V12H18V11H16V13H13V14H5V13H3Z" fill="#e8a264"/></g>
+</g>'''
+
+def sitting_cat(palette="gray"):
+    svg = '''<g transform="scale(2.35)" shape-rendering="crispEdges">
+<path d="M4 22H25V23H4Z" fill="#d5b78a"/>
+<path d="M7 12H20V14H23V20H20V22H7V21H5V17H6V14H7Z" fill="#505569"/>
+<path d="M8 13H19V15H22V20H19V21H8V20H6V17H7V15H8Z" fill="#a1aaba"/>
+<path d="M11 14H17V17H19V20H9V17H11Z" fill="#f0f1ed"/>
+<g class="sitting-tail"><path d="M21 19H24V17H26V14H28V17H27V20H24V22H21Z" fill="#505569"/><path d="M22 20H24V18H26V16H27V18H26V20H24V21H22Z" fill="#788399"/></g>
+<path d="M5 5H7V1H9V2H11V4H17V2H19V1H21V5H23V12H22V14H19V16H9V14H6V12H5Z" fill="#505569"/>
+<path d="M6 6H8V3H9V5H11V6H17V5H19V3H20V6H22V12H21V13H18V15H10V13H7V12H6Z" fill="#a1aaba"/>
+<path d="M8 3H9V5H10V6H8ZM19 3H20V6H18V5H19Z" fill="#d7a3ac"/>
+<path d="M11 6H13V8H11ZM15 6H17V8H15Z" fill="#788399"/>
+<path d="M9 11H12V10H16V11H19V13H17V14H11V13H9Z" fill="#f0f1ed"/>
+<path d="M9 9H11V10H9ZM17 9H19V10H17Z" fill="#3e4855"/>
+<rect x="13" y="11" width="2" height="1" fill="#d48c93"/>
+<g class="groom-paw"><path d="M7 18H11V15H13V13H15V16H13V19H11V20H7Z" fill="#505569"/><path d="M8 18H11V16H13V14H14V16H12V19H8Z" fill="#a1aaba"/></g>
+</g>'''
+    if palette == "black":
+        for source, target in {
+            "#505569":"#292733", "#a1aaba":"#454151", "#788399":"#34313f",
+            "#f0f1ed":"#777284", "#3e4855":"#f6d883", "#d7a3ac":"#cf929c",
+            "#d5b78a":"#b99b71"
+        }.items():
+            svg = svg.replace(source, target)
+    return svg
+
+def butterfly():
+    return '''<g class="butterfly" transform="translate(800 222)" shape-rendering="crispEdges">
+<g class="butterfly-wings"><path d="M-5 -4H-2V-2H0V2H-4V0H-5Z" fill="#f8d88c"/><path d="M0 -2H2V-4H5V0H4V2H0Z" fill="#e8a4a9"/><rect x="-1" y="-2" width="2" height="5" fill="#84634d"/></g></g>'''
+
+
 def render(calendar, theme, preview=False):
-    t = THEMES[theme]
+    if theme not in THEMES:
+        raise ValueError("Unknown theme")
     weeks = calendar["weeks"][-53:]
     counts = [max(0, int(d["contributionCount"])) for w in weeks for d in w["contributionDays"]]
     highest = max([1] + counts)
-    cells, stars, styles, cats = [], [], [], []
-    # Four parallel lanes, so the cats won't collide as they collect weekly stars.
-    lanes = [(0, 13), (14, 26), (27, 39), (40, 52)]
-    for j, (first, last) in enumerate(lanes):
-        nose = 28 * SIZE
-        left = max(4, START_X + first * STEP + 6 - nose - 10)
-        right = START_X + last * STEP + 6 - nose + 12
-        cats.append(f'<g class="walker walker-{j}" transform="translate({left:.2f} 13)">{cat(CATS[j], j)}</g>')
-        styles.append(f'.walker-{j} {{animation:walk-{j} {DURATION}s linear infinite;}}'
-                      f'@keyframes walk-{j} {{0% {{transform:translate({left:.2f}px,13px);opacity:0;}}'
-                      f'3% {{opacity:1;}} 94% {{opacity:1;transform:translate({right:.2f}px,13px);}}'
-                      f'100% {{opacity:0;transform:translate({right+4:.2f}px,13px);}}}}')
-        for i in range(first, min(last+1, len(weeks))):
-            week = weeks[i]
-            active = False
-            for d in week["contributionDays"]:
-                n = max(0, int(d["contributionCount"]))
-                weekday = int(d["weekday"])
-                if not 0 <= weekday <= 6:
-                    raise ValueError("Unexpected weekday")
-                level = 0 if not n else min(4, 1 + int(3 * (n / highest) ** 0.45))
-                x, y = START_X + i * STEP, TOP_Y + weekday * STEP
-                label = html.escape(f'{d["date"]}: {n} contribution{"s" if n != 1 else ""}')
-                cells.append(f'<rect x="{x}" y="{y}" width="12" height="12" rx="2" fill="{t["grid"][level]}"><title>{label}</title></rect>')
-                active |= n > 0
-            if active:
-                x = START_X + i * STEP + 6
-                fraction = max(.015, min(.94, (x - left - nose) * .94 / (right - left)))
-                before = max(.005, fraction - .022)
-                stars.append(f'<g class="collect-star star-{i}">{star(x, 42, t["star"])}</g>')
-                styles.append(f'.star-{i} {{animation:collect-{i} {DURATION}s linear infinite;}}'
-                              f'@keyframes collect-{i} {{0%,{before*100:.3f}% {{opacity:1;}}'
-                              f'{fraction*100:.3f}%,100% {{opacity:0;}}}}')
-    desc = "Four original pixel cats walking above Lara's GitHub activity calendar, collecting one star for each active week."
+    cells = []
+    for i, week in enumerate(weeks):
+        for d in week["contributionDays"]:
+            n = max(0, int(d["contributionCount"]))
+            weekday = int(d["weekday"])
+            if not 0 <= weekday <= 6:
+                raise ValueError("Unexpected weekday")
+            level = 0 if not n else min(4, 1 + int(3 * (n / highest) ** .45))
+            label = html.escape(f'{d["date"]}: {n} contribution{"s" if n != 1 else ""}')
+            cells.append(tile(START_X+i*STEP, TOP_Y+weekday*STEP, level, label, .035*i+.08*weekday))
     return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{WIDTH}" height="{HEIGHT}" viewBox="0 0 {WIDTH} {HEIGHT}" role="img" aria-labelledby="title desc">
-<title id="title">Lara's Contribution Cats</title><desc id="desc">{desc}</desc>
+<title id="title">Lara's Contribution Garden</title><desc id="desc">An original pixel-art farm with four cats and flowers blooming on days with GitHub contributions. Inactive days remain bare soil.</desc>
 <style>
-.paws-a {{ animation: step-a .5s steps(1,end) infinite; }}
-.paws-b {{ animation: step-b .5s steps(1,end) infinite; opacity:0; }}
+.paws-a {{ animation: step-a .54s steps(1,end) infinite; }}
+.paws-b {{ animation: step-b .54s steps(1,end) infinite; opacity:0; }}
 .tail {{ transform-origin: 5px 13px; animation: tail 1s steps(2,end) infinite alternate; }}
 .closed-eyes {{ opacity:0; animation: blink-closed 4s steps(1,end) infinite; }}
 .open-eyes {{ animation: blink-open 4s steps(1,end) infinite; }}
-.cat-1 .open-eyes,.cat-1 .closed-eyes {{animation-delay:.7s;}}
-.cat-2 .open-eyes,.cat-2 .closed-eyes {{animation-delay:1.3s;}}
-.cat-3 .open-eyes,.cat-3 .closed-eyes {{animation-delay:2.1s;}}
 @keyframes blink-open {{0%,92% {{opacity:1}} 93%,96% {{opacity:0}} 97%,100% {{opacity:1}}}}
 @keyframes blink-closed {{0%,92% {{opacity:0}} 93%,96% {{opacity:1}} 97%,100% {{opacity:0}}}}
-@keyframes step-a {{ 0%,49% {{opacity:1;}} 50%,100% {{opacity:0;}} }}
-@keyframes step-b {{ 0%,49% {{opacity:0;}} 50%,100% {{opacity:1;}} }}
-@keyframes tail {{ from {{transform:rotate(-7deg);}} to {{transform:rotate(7deg);}} }}
-{chr(10).join(styles)}
-@media (prefers-reduced-motion: reduce) {{ .walker,.paws-a,.paws-b,.tail,.collect-star,.open-eyes,.closed-eyes {{ animation:none; }} }}
+@keyframes step-a {{0%,49% {{opacity:1;}} 50%,100% {{opacity:0;}}}}
+@keyframes step-b {{0%,49% {{opacity:0;}} 50%,100% {{opacity:1;}}}}
+@keyframes tail {{from {{transform:rotate(-7deg);}} to {{transform:rotate(7deg);}}}}
+.flower-bloom {{transform-box:fill-box;transform-origin:center bottom;animation:bloom .72s steps(4,end) both;}}
+@keyframes bloom {{0% {{transform:scale(.2);opacity:0;}} 100% {{transform:scale(1);opacity:1;}}}}
+.wander {{animation:wander 39s linear infinite;}}
+@keyframes wander {{
+  0%,100% {{transform:translate(5px,145px);}} 12% {{transform:translate(5px,61px);}} 29%,36% {{transform:translate(213px,61px);}} 49% {{transform:translate(5px,61px);}} 63% {{transform:translate(5px,145px);}} 75% {{transform:translate(5px,235px);}} 85%,89% {{transform:translate(108px,239px);}} 95% {{transform:translate(5px,235px);}}
+}}
+.wander-dir {{transform-origin:35px center;animation:wander-direction 39s steps(1,end) infinite;}}
+@keyframes wander-direction {{0%,35% {{transform:scaleX(1)}} 36%,62% {{transform:scaleX(-1)}} 63%,88% {{transform:scaleX(1)}} 89%,99% {{transform:scaleX(-1)}} 100% {{transform:scaleX(1)}}}}
+ .wander .paws-a,.wander .paws-b {{animation-duration:.6s;}}
+.wander-walk {{animation:wander-walk 39s steps(1,end) infinite;}}
+.wander-rest {{opacity:0;animation:wander-rest 39s steps(1,end) infinite;}}
+@keyframes wander-walk {{0%,28%,36%,84%,90%,100% {{opacity:1}} 29%,35%,85%,89% {{opacity:0}}}}
+@keyframes wander-rest {{0%,28%,36%,84%,90%,100% {{opacity:0}} 29%,35%,85%,89% {{opacity:1}}}}
+.chase-walk {{animation:chase-walk 23s steps(1,end) infinite;}}
+.chase-rest {{opacity:0;animation:chase-rest 23s steps(1,end) infinite;}}
+@keyframes chase-walk {{0%,87%,95%,100% {{opacity:1}} 88%,94% {{opacity:0}}}}
+@keyframes chase-rest {{0%,87%,95%,100% {{opacity:0}} 88%,94% {{opacity:1}}}}
+.chase-rest .paws-a,.chase-rest .paws-b {{animation:none;}}
+.chaser {{animation:chase 23s linear infinite;}}
+@keyframes chase {{
+  0%,100% {{transform:translate(722px,241px);}} 18% {{transform:translate(821px,237px);}} 32% {{transform:translate(821px,181px);}} 39% {{transform:translate(821px,161px);}} 44% {{transform:translate(821px,177px);}} 58% {{transform:translate(821px,102px);}} 64% {{transform:translate(821px,116px);}} 76% {{transform:translate(821px,237px);}} 88%,94% {{transform:translate(722px,241px);}}
+}}
+.chase-dir {{transform-origin:35px center;animation:chase-direction 23s steps(1,end) infinite;}}
+@keyframes chase-direction {{0%,75% {{transform:scaleX(1)}} 76%,99% {{transform:scaleX(-1)}} 100% {{transform:scaleX(1)}}}}
+.butterfly {{animation:flutter 23s linear infinite;}}
+@keyframes flutter {{
+  0%,100% {{transform:translate(793px,240px);}} 18% {{transform:translate(886px,230px);}} 32% {{transform:translate(880px,166px);}} 39% {{transform:translate(869px,132px);}} 44% {{transform:translate(883px,146px);}} 58% {{transform:translate(884px,83px);}} 64% {{transform:translate(865px,91px);}} 76% {{transform:translate(812px,231px);}} 88%,94% {{transform:translate(696px,240px);}}
+}}
+.butterfly-wings {{animation:wings .24s steps(2,end) infinite alternate;}}
+@keyframes wings {{from {{transform:scaleX(.35);}} to {{transform:scaleX(1);}}}}
+.sleep-breath {{transform-box:fill-box;transform-origin:center bottom;animation:breathe 3.4s ease-in-out infinite;}}
+@keyframes breathe {{0%,100% {{transform:scaleY(1)}} 50% {{transform:scaleY(1.07)}}}}
+.sleep-tail {{transform-origin:3px 11px;animation:sleep-tail 6s steps(2,end) infinite;}}
+@keyframes sleep-tail {{0%,82%,100% {{transform:rotate(0)}} 86%,92% {{transform:rotate(-9deg)}}}}
+.groom-paw {{transform-origin:9px 19px;animation:groom 3.6s steps(3,end) infinite;}}
+@keyframes groom {{0%,30%,100% {{transform:rotate(0)}} 40%,48%,64%,72% {{transform:rotate(-20deg)}} 55%,79% {{transform:rotate(-5deg)}}}}
+.sitting-tail {{transform-origin:22px 20px;animation:tail 2s steps(2,end) infinite alternate;}}
+@media(prefers-reduced-motion:reduce) {{g {{animation:none!important;}} .flower-bloom {{opacity:1;transform:none;}}}}
 </style>
-<rect width="{WIDTH}" height="{HEIGHT}" fill="{t["bg"]}"/>
-{''.join(stars)}
-{''.join(cats)}
+{scene()}
 {''.join(cells)}
-</svg>
-'''
-
+<g class="wander" transform="translate(5 145)"><g class="wander-dir"><g class="wander-walk">{cat(CATS[0],0)}</g><g class="wander-rest">{sitting_cat("black")}</g></g></g>
+<g transform="translate(288 252)">{sleeping_cat()}</g>
+<g transform="translate(576 60)">{sitting_cat()}</g>
+<g class="chaser" transform="translate(722 241)"><g class="chase-dir"><g class="chase-walk">{cat(CATS[2],2)}</g><g class="chase-rest">{cat(CATS[2],2)}</g></g></g>
+{butterfly()}
+</svg>'''
 
 def preview_calendar():
     # Empty placeholder, not invented activity. Replaced on first workflow run.
