@@ -5,6 +5,8 @@ Computer Engineering student at Istanbul Technical University.
 
 I enjoy building software at the intersection of AI, cloud, and real-world problems.
 
+I'm equally drawn to the creative side of technology — music, visual design, and playful digital experiences. I love turning ideas into things that are both functional and expressive.
+
 - ☁️ Cloud infrastructure, DevOps & AI
 - 🎧 Featured project: [Interlude](https://github.com/itu-itis26-doganl25/Interlude-App)
 
