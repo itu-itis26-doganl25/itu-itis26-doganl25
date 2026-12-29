@@ -27,7 +27,7 @@ jobs:
           ref: main
       - name: Generate both themes
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GARDEN_READ_USER_TOKEN || secrets.GITHUB_TOKEN }}
         run: python3 scripts/generate_cat.py
       - name: Commit refreshed artwork
         run: |
