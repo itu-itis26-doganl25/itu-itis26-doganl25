@@ -1,42 +1,55 @@
-name: Contribution Cat
+name: Update Contribution Garden
 
 on:
-  workflow_dispatch:
   schedule:
     - cron: "17 3 * * *"
+  workflow_dispatch:
   push:
-    branches: [main]
     paths:
+      - "scripts/**"
+      - "assets/scenes/**"
+      - "tests/**"
       - ".github/workflows/contribution-cat.yml"
-      - "scripts/generate_cat.py"
 
 permissions:
   contents: write
 
 concurrency:
-  group: contribution-cat
+  group: contribution-garden
   cancel-in-progress: false
 
 jobs:
   generate:
+    if: github.ref_name == github.event.repository.default_branch
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: main
-      - name: Generate both themes
+          ref: ${{ github.event.repository.default_branch }}
+      - name: Verify renderer
+        run: python3 -m unittest discover -s tests -v
+      - name: Grow the garden
         env:
           GITHUB_TOKEN: ${{ secrets.GARDEN_READ_USER_TOKEN || secrets.GITHUB_TOKEN }}
-        run: python3 scripts/generate_cat.py
-      - name: Commit refreshed artwork
+          GARDEN_USERNAME: ${{ vars.GARDEN_USERNAME }}
+          GARDEN_DISPLAY_NAME: ${{ vars.GARDEN_DISPLAY_NAME }}
+          GARDEN_TAGLINE: ${{ vars.GARDEN_TAGLINE }}
+          GARDEN_TIMEZONE: ${{ vars.GARDEN_TIMEZONE }}
+          GARDEN_SEASON: ${{ vars.GARDEN_SEASON }}
+          GARDEN_SCENE: ${{ vars.GARDEN_SCENE }}
+        run: python3 scripts/generate_garden.py
+      - name: Publish refreshed artwork
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/contribution-garden-seasonal-light.svg assets/contribution-garden-seasonal-dark.svg assets/profile-banner-seasonal-light.svg assets/profile-banner-seasonal-dark.svg
+          git add assets/garden-light.svg assets/garden-dark.svg assets/banner-light.svg assets/banner-dark.svg
           if git diff --cached --quiet; then
-            echo "Contribution Cat is up to date."
+            echo "Garden is up to date."
           else
-            git commit -m "chore: refresh contribution cat"
-            git push origin HEAD:main
+            git commit -m "chore: grow contribution garden"
+            git pull --rebase origin "$DEFAULT_BRANCH"
+            git push origin "HEAD:$DEFAULT_BRANCH"
           fi
