@@ -1,15 +1,20 @@
-![Hi, I am Lara — daytime](assets/banner-light.svg#gh-light-mode-only)
-![Hi, I am Lara — nighttime](assets/banner-dark.svg#gh-dark-mode-only)
+![Hi, I am Lara](assets/banner-light.svg#gh-light-mode-only)
+![Hi, I am Lara](assets/banner-dark.svg#gh-dark-mode-only)
 
 Computer Engineering student at Istanbul Technical University.
+Former IBM intern with an interest in AI, cloud infrastructure,
+and thoughtful software design.
 
-I enjoy building software at the intersection of AI, cloud, and real-world problems.
+I like building things that are useful, expressive,
+and a little playful.
 
-I'm equally drawn to the creative side of technology — music, visual design, and playful digital experiences. I love turning ideas into things that are both functional and expressive.
+### Selected projects
 
-- ☁️ Cloud infrastructure, DevOps & AI
-- 🎧 Featured project: [Interlude](https://github.com/itu-itis26-doganl25/Interlude-App)
+- [Interlude](https://github.com/itu-itis26-doganl25/Interlude-App) · Real-time social music platform; cloud, CI/CD & integration.
+- [Contribution Garden](https://github.com/itu-itis26-doganl25/github-contribution-garden) · An open-source pixel-art garden that grows with your GitHub contributions.
+- **ADA** · A minimal iOS app for mental math and logic, currently in development.
 
-## My Contribution Garden
-![My Contribution Garden — daytime](assets/garden-light.svg#gh-light-mode-only)
-![My Contribution Garden — nighttime](assets/garden-dark.svg#gh-dark-mode-only)
+### My Contribution Garden
+
+![Contribution Garden](assets/garden-light.svg#gh-light-mode-only)
+![Contribution Garden](assets/garden-dark.svg#gh-dark-mode-only)
