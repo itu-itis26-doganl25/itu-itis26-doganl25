@@ -6,6 +6,7 @@ a profile README. The calendar and independently animated cats are SVG layers.
 from base64 import b64encode
 from functools import lru_cache
 import html
+from math import hypot
 from pathlib import Path
 import random
 import re
@@ -16,25 +17,37 @@ ROOT = Path(__file__).resolve().parents[1]
 WIDTH, HEIGHT, STEP = 960, 410, 14
 SCENES = ("cottage", "willow")
 SCENE_CHOICES = ("classic", *SCENES, "paired")
-# Grid origins and cat foot-anchor zones, measured on the matching backgrounds.
-# The four disjoint zones keep flowers unobstructed and preserve scene perspective.
+# Grid origins and hand-mapped walking lanes (foot anchors) on each background.
+# Interpolate only between consecutive points: no shortcuts through the pond,
+# house, bridge, tree, foreground flower clusters, or contribution plot.
+# The lanes are separated by more than a cat's width.
 LAYOUTS = {
     "cottage": {
         "grid": (112, 223),
-        "zones": ((190, 405, 198, 204), (520, 760, 198, 204),
-                  (150, 405, 370, 383), (565, 810, 371, 385)),
+        "lanes": (
+            ((225, 203), (285, 201), (326, 203), (390, 202)),
+            ((476, 203), (526, 194), (579, 184), (632, 193)),
+            ((155, 372), (215, 387), (280, 397), (335, 379), (391, 373)),
+            ((536, 373), (587, 375), (650, 389), (710, 392), (774, 373)),
+        ),
         "banner_ink": "#39263e", "banner_shadow": "#f4c3bc",
         "banner_crop": 96, "name": "Sunset Cottage",
     },
     "willow": {
         "grid": (109, 199),
-        "zones": ((146, 390, 169, 178), (502, 697, 170, 178),
-                  (150, 405, 365, 380), (565, 810, 367, 384)),
+        "lanes": (
+            ((190, 176), (245, 176), (310, 174), (376, 177)),
+            ((494, 177), (550, 173), (611, 174), (664, 179)),
+            ((154, 356), (209, 350), (260, 349), (312, 353), (384, 354)),
+            ((555, 367), (611, 359), (670, 352), (731, 351), (794, 348)),
+        ),
         "banner_ink": "#333958", "banner_shadow": "#f9e5ed",
         "banner_crop": 94, "name": "Willow Meadow",
     },
 }
-POSES = ("walk", "sit", "sleep", "groom", "play")
+POSES = ("walk", "sit", "sleep", "groom", "play", "chase")
+PHASE = 18.0
+LOOP = 4 * PHASE
 SCALE = 2.05
 FLOWERS = (
     ("#a94170", "#ff78b2", "#ffd0de"),
@@ -105,52 +118,122 @@ def field(calendar, scene):
     return '<g id="contribution-field" shape-rendering="crispEdges">' + "".join(result) + '</g>'
 
 
-def cat_schedule(scene, index, seed):
-    """Daily-seeded closed loop with independent routes, directions and poses.
+def route_durations(points, total):
+    """Constant ground speed along a path, with an exact total duration."""
+    lengths = [hypot(b[0]-a[0], b[1]-a[1]) for a, b in zip(points, points[1:])]
+    durations = [total * distance / sum(lengths) for distance in lengths]
+    durations[-1] = total - sum(durations[:-1])
+    return durations
 
-    Positions are foot anchors. Four safe zones (two above and two below the
-    bed) allow movement without drawing cats over the data.
+
+@lru_cache(maxsize=16)
+def world_schedule(scene, seed):
+    """One synchronized, seamless loop for all four cats and the butterfly.
+
+    Each cat has its own walkable lane, turns at its waypoints, and performs
+    independent idle behaviors. The butterfly visits the lanes in shuffled
+    order; the local cat spots it, follows its lead, then loses interest.
+    All actors share the same clock (no JavaScript required in README SVGs).
     """
-    rng = random.Random(f"{seed}:{scene}:cat:{index}")
-    lo, hi, top, bottom = LAYOUTS[scene]["zones"][index]
+    rng = random.Random(f"{seed}:{scene}:world")
+    lanes = [tuple(reversed(lane)) if rng.randrange(2) else lane
+             for lane in LAYOUTS[scene]["lanes"]]
+    order = list(range(4))
+    rng.shuffle(order)
+    starts = [lane[0] for lane in lanes]
+    positions = starts[:]
+    facings = [1 if lane[-1][0] > lane[0][0] else -1 for lane in lanes]
+    cats = [[] for _ in lanes]
+    butterfly = []
 
-    def point():
-        return rng.randint(lo, hi), rng.randint(top, bottom)
+    def pause(i, duration, pose):
+        assert duration > 0
+        cats[i].append((duration, positions[i], positions[i], facings[i], pose))
 
-    home = point()
-    pos, face = home, 1 if index % 2 == 0 else -1
-    segments = []
+    def walk(i, points, duration, pose="walk"):
+        assert positions[i] == points[0]
+        for t, a, b in zip(route_durations(points, duration), points, points[1:]):
+            face = 1 if b[0] > a[0] else -1
+            cats[i].append((t, a, b, face, pose))
+            positions[i], facings[i] = b, face
 
-    def pause(pose, seconds=None):
-        duration = seconds if seconds is not None else rng.uniform(3.5, 8.5)
-        segments.append((duration, pos, pos, face, pose))
+    # Flight is an independent world-space path, never a child of a cat.
+    # The butterfly is just beyond the cat's nose during a chase, with
+    # varying altitude and distance, not a fixed offset from its sprite.
+    flight_paths = []
+    for lane in lanes:
+        direction = 1 if lane[-1][0] > lane[0][0] else -1
+        points = []
+        for x, y in lane:
+            bx = x + direction * rng.randint(35, 53)
+            by = y - rng.randint(29, 45)
+            if scene == "willow" and bx < 250:
+                # Stay below the hanging willow leaves at the left edge.
+                by = max(by, 153)
+            points.append((bx, by))
+        flight_paths.append(tuple(points))
 
-    def move(destination):
-        nonlocal pos, face
-        if destination == pos:
-            return
-        dx, dy = destination[0]-pos[0], destination[1]-pos[1]
-        if dx:
-            face = 1 if dx > 0 else -1
-        duration = max(.6, (dx*dx + dy*dy)**.5 / rng.uniform(19, 28))
-        segments.append((duration, pos, destination, face, "walk"))
-        pos = destination
+    # Put each return in the phase immediately after its chase, cyclically.
+    # The last cat begins the loop at its outer waypoint, returning in phase 0.
+    last = order[-1]
+    positions[last] = lanes[last][-1]
+    for phase, owner in enumerate(order):
+        lane = lanes[owner]
+        arriving = flight_paths[owner][0]
+        lead = flight_paths[owner]
+        notice = rng.uniform(1.1, 1.8)
+        chase = rng.uniform(6.7, 8.1)
+        settle = rng.uniform(.7, 1.4)
+        fly_time = PHASE - notice - chase - settle
 
-    first = ("sleep", "play", "sit", "walk")[index]
-    if first == "walk":
-        move(point())
-    else:
-        pause(first)
-    choices = ["sit", "sleep", "groom", "play"]
-    if first in choices:
-        choices.remove(first)
-    rng.shuffle(choices)
-    for pose in choices:
-        move(point())
-        pause(pose, rng.uniform(4, 10) if pose == "sleep" else None)
-    move(home)
-    # End at home, with the first pose/facing used at the loop boundary.
-    return segments
+        # Flutter in front of the cat, then fly along the lane ahead of it.
+        hover = (arriving[0] + rng.randint(-4, 4), arriving[1] - 6)
+        butterfly.append((notice, arriving, hover))
+        # Match the cat's waypoint timing but use a distinct flight path.
+        timings = route_durations(lane, chase)
+        flight_points = (hover, *lead[1:])
+        butterfly.extend((t, a, b) for t, a, b in
+                         zip(timings, flight_points, flight_points[1:]))
+        end = lead[-1]
+        lift = (end[0] + rng.randint(-9, 9), end[1] - 12)
+        butterfly.append((settle, end, lift))
+        next_start = flight_paths[order[(phase+1) % 4]][0]
+        # Cross the open garden in gentle swoops, including over the flower bed.
+        # No tree/house/bridge is in this central flight corridor.
+        mid = ((lift[0] + next_start[0]) / 2, rng.randint(220, 268))
+        butterfly.extend(((fly_time * .48, lift, mid),
+                          (fly_time * .52, mid, next_start)))
+
+        for i, own_lane in enumerate(lanes):
+            if i == owner:
+                facings[i] = 1 if own_lane[-1][0] > own_lane[0][0] else -1
+                pause(i, notice, "sit")
+                walk(i, own_lane, chase, "chase")
+                pause(i, settle, "play")
+                pause(i, PHASE-notice-chase-settle, "sit")
+            elif i == order[(phase-1) % 4]:
+                # Wander back home, then curl up for a proper nap.
+                duration = rng.uniform(8.5, 10.5)
+                walk(i, own_lane[::-1], duration)
+                pause(i, PHASE-duration, "sleep")
+            else:
+                # A short excursion followed by grooming and/or lounging.
+                # Both walks stay on one explicitly safe edge.
+                edge = own_lane[:2]
+                initial = rng.uniform(2.0, 4.0)
+                travel = hypot(edge[1][0]-edge[0][0], edge[1][1]-edge[0][1]) / 19
+                rest = rng.uniform(3.0, 5.0)
+                pause(i, initial, rng.choice(("sleep", "sit", "groom")))
+                walk(i, edge, travel)
+                pause(i, rest, "groom")
+                walk(i, edge[::-1], travel)
+                pause(i, PHASE-initial-2*travel-rest, rng.choice(("sit", "sleep", "play")))
+    return tuple(tuple(segments) for segments in cats), tuple(butterfly)
+
+
+def cat_schedule(scene, index, seed):
+    """Return the selected cat's part of the synchronized world schedule."""
+    return world_schedule(scene, seed)[0][index]
 
 
 def recolor(svg, replacements):
@@ -191,7 +274,8 @@ def cat_poses(palette, index):
 
     return {"walk":align(walk,21), "sit":align(sit,23),
             "sleep":align(sleep,17), "groom":align(sit,23),
-            "play":f'<g class="hop">{align(walk,21)}</g>'}
+            "play":f'<g class="hop">{align(walk,21)}</g>',
+            "chase":f'<g class="chase-hop">{align(walk,21)}</g>'}
 
 
 def keyframes(name, frames):
@@ -200,9 +284,10 @@ def keyframes(name, frames):
 
 def animated_cats(scene, seed):
     css, body = [], []
+    cat_routes, butterfly = world_schedule(scene, seed)
+    total = LOOP
     for index, palette in enumerate(CATS):
-        segments = cat_schedule(scene, index, seed)
-        total = sum(s[0] for s in segments)
+        segments = cat_routes[index]
         first = segments[0]
         home, face, pose = first[1], first[3], first[4]
         cat_id = f"indie-cat-{index}"
@@ -230,13 +315,31 @@ def animated_cats(scene, seed):
         # Colors distinguish the four sprites; each acts independently.
         body.append(f'<g class="{cat_id}" transform="translate({x} {y})"><g class="facing" transform="scale({face} 1)">'
                     + "".join(sprites) + "</g>")
-        if index == 1:
-            # The butterfly appears only during the ginger cat's play breaks.
-            body.append(f'<g class="pose-play" opacity="{int(pose=="play")}"><g transform="translate(30 -39)">'
-                '<g class="flutter"><path d="M-7 -5H-3V-7H-1V-3H1V-7H3V-5H7V1H3V4H-3V1H-7Z" fill="#b97239"/>'
-                '<path d="M-6 -4H-2V-2H-1V2H-4V0H-6ZM1-2H2V-4H6V0H4V2H1Z" fill="#ffe38c"/>'
-                '<path d="M-1 -3H1V4H-1Z" fill="#564034"/></g></g></g>')
         body.append("</g>")
+
+    elapsed = 0.
+    home = butterfly[0][1]
+    motion = [(0., home)]
+    for seconds, start, end in butterfly:
+        elapsed += seconds
+        motion.append((100*elapsed/total, end))
+    css += [
+        f'.butterfly-flight{{animation:butterfly-route {total:.4f}s linear infinite}}',
+        keyframes("butterfly-route", [(p, f"transform:translate({x}px,{y}px)")
+                                      for p,(x,y) in motion]),
+    ]
+    x, y = home
+    # Separate flapping wing groups keep the body continuously visible.
+    body.append(f'<g class="butterfly-flight" transform="translate({x} {y})" shape-rendering="crispEdges">'
+        '<g class="butterfly-bob">'
+        '<g class="butterfly-left"><path d="M-9 -7H-4V-9H-1V-3H0V5H-5V3H-8V0H-9Z" fill="#8b4b43"/>'
+        '<path d="M-8 -6H-4V-7H-2V-2H-1V3H-5V1H-7V-1H-8Z" fill="#ffb953"/>'
+        '<path d="M-7 -5H-4V-3H-6V-1H-7Z" fill="#fff0b4"/></g>'
+        '<g class="butterfly-right"><path d="M9 -7H4V-9H1V-3H0V5H5V3H8V0H9Z" fill="#8b4b43"/>'
+        '<path d="M8 -6H4V-7H2V-2H1V3H5V1H7V-1H8Z" fill="#ffb953"/>'
+        '<path d="M7 -5H4V-3H6V-1H7Z" fill="#fff0b4"/></g>'
+        '<path d="M-1 -4H1V5H-1ZM-3 -6H-2V-4H-3ZM2 -6H3V-4H2Z" fill="#54342d"/>'
+        '</g></g>')
     return "\n".join(css), "".join(body)
 
 
@@ -246,6 +349,8 @@ MOTION_CSS = """
 .paws-b,.closed-eyes{opacity:0}
 .pose-walk .paws-a,.pose-play .paws-a{animation:step-a .58s steps(1,end) infinite}
 .pose-walk .paws-b,.pose-play .paws-b{animation:step-b .58s steps(1,end) infinite}
+.pose-chase .paws-a{animation:step-a .26s steps(1,end) infinite}
+.pose-chase .paws-b{animation:step-b .26s steps(1,end) infinite}
 @keyframes step-a{0%,49%{opacity:1}50%,100%{opacity:0}}
 @keyframes step-b{0%,49%{opacity:0}50%,100%{opacity:1}}
 .open-eyes{animation:blink-open 5.2s steps(1,end) infinite}
@@ -261,8 +366,14 @@ MOTION_CSS = """
 @keyframes groom{0%,45%,100%{transform:rotate(0)}55%,70%,85%{transform:rotate(-25deg)}}
 .hop{animation:hop 1.9s steps(5,end) infinite}
 @keyframes hop{0%,32%,70%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
-.flutter{transform-origin:center;animation:flutter .27s steps(2,end) infinite alternate}
-@keyframes flutter{from{transform:scaleX(.4) translateY(-2px)}to{transform:scaleX(1) translateY(2px)}}
+.chase-hop{animation:chase-hop .52s steps(4,end) infinite}
+@keyframes chase-hop{0%,100%{transform:translateY(0)}45%{transform:translateY(-6px)}}
+.butterfly-bob{animation:butterfly-bob 1.1s ease-in-out infinite}
+@keyframes butterfly-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.butterfly-left,.butterfly-right{transform-box:fill-box;animation:wing-flap .19s steps(3,end) infinite alternate}
+.butterfly-left{transform-origin:right center}
+.butterfly-right{transform-origin:left center}
+@keyframes wing-flap{from{transform:scaleX(.55)}to{transform:scaleX(1)}}
 @media(prefers-reduced-motion:reduce){g{animation:none!important}.flower-bloom{opacity:1;transform:none}}
 """
 
@@ -272,7 +383,7 @@ def render_garden(calendar, scene, seed="preview"):
     data = artwork(scene, "garden")
     name = LAYOUTS[scene]["name"]
     return f'''<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{WIDTH}" height="{HEIGHT}" viewBox="0 0 {WIDTH} {HEIGHT}" role="img" aria-labelledby="title desc">
-<title id="title">{name} — Contribution Garden</title><desc id="desc">GitHub contributions bloom into flowers in a pixel garden; four cats independently wander, sit, groom, sleep and play.</desc>
+<title id="title">{name} — Contribution Garden</title><desc id="desc">GitHub contributions bloom into flowers in a pixel garden; four cats wander, nap, groom and take turns chasing a butterfly through the garden.</desc>
 <style>{MOTION_CSS}{css}</style>
 <image width="{WIDTH}" height="{HEIGHT}" xlink:href="{data}" image-rendering="pixelated"/>
 {field(calendar,scene)}
