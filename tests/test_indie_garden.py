@@ -144,6 +144,60 @@ class IndieGardenTests(unittest.TestCase):
             self.assertIn("animation:butterfly-route 72.0000s linear infinite", css)
             self.assertNotIn(".flutter{", css)
 
+    def test_animated_scenery_is_scene_specific_and_behind_actors(self):
+        for scene in indie.SCENES:
+            xml = indie.render_garden(calendar(), scene, "demo")
+            root = ET.fromstring(xml)
+            water = root.find('s:g[@class="water-reflections"]', NS)
+            self.assertIsNotNone(water)
+            glints = water.findall('.//s:g[@class="water-shimmer"]', NS)
+            self.assertEqual(len(glints), len(indie.WATER_GLINTS[scene]))
+            for x, y in indie.WATER_GLINTS[scene]:
+                self.assertTrue(10 <= x <= indie.WIDTH-10)
+                self.assertLess(y, indie.LAYOUTS[scene]["grid"][1])
+            for glint in glints:
+                self.assertIn("animation-duration:", glint.get("style"))
+                self.assertIn("animation-delay:-", glint.get("style"))
+            self.assertLess(list(root).index(water), list(root).index(root.find('s:g[@class="indie-cat-0"]', NS)))
+            lamps = root.findall('s:g[@class="lantern-light"]', NS)
+            smoke = root.findall('.//s:g[@class="smoke-wisp"]', NS)
+            self.assertEqual(len(lamps), 2 if scene == "cottage" else 0)
+            self.assertEqual(len(smoke), 4 if scene == "cottage" else 0)
+            css = root.find('s:style', NS).text
+            for animation in ("water-shimmer", "lantern-light", "smoke-wisp"):
+                self.assertIn("@keyframes " + animation, css)
+            self.assertIn("prefers-reduced-motion:reduce", css)
+            self.assertNotIn("<script", xml)
+
+    def test_sunset_reflection_changes_light_not_geometry(self):
+        for scene in indie.SCENES:
+            root = ET.fromstring(indie.render_garden(calendar(), scene, "demo"))
+            lights = root.findall('.//s:g[@class="sun-reflection-light"]', NS)
+            if scene == "willow":
+                self.assertEqual(lights, [])
+                continue
+            self.assertEqual(len(lights), len(indie.SUN_REFLECTION_PIXELS))
+            for light, expected in zip(lights, indie.SUN_REFLECTION_PIXELS):
+                self.assertEqual(light.find("s:path", NS).get("d"), expected)
+                self.assertIsNone(light.get("transform"))
+                self.assertIsNone(light.find("s:use", NS))
+            self.assertEqual(len(set(g.get("style") for g in lights)), len(lights))
+            css = root.find("s:style", NS).text
+            start = css.index(".water-shimmer{animation:")
+            end = css.index(".lantern-light{animation:")
+            water_css = css[start:end]
+            self.assertNotIn("transform", water_css)
+            self.assertNotIn("translate", water_css)
+            self.assertIn("@keyframes sun-reflection-light", water_css)
+            self.assertIn("fill:#fff8dc", water_css)
+
+    def test_ambient_motion_is_deterministic(self):
+        for scene in indie.SCENES:
+            self.assertEqual(indie.ambient_scenery(scene, "2027-01-02"),
+                             indie.ambient_scenery(scene, "2027-01-02"))
+            self.assertNotEqual(indie.ambient_scenery(scene, "2027-01-02"),
+                                indie.ambient_scenery(scene, "2027-01-03"))
+
     def test_light_dark_and_fixed_choices(self):
         self.assertEqual(indie.scene_for_theme("paired", "light"),"willow")
         self.assertEqual(indie.scene_for_theme("paired", "dark"),"cottage")

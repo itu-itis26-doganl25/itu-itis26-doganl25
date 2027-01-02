@@ -343,6 +343,117 @@ def animated_cats(scene, seed):
     return "\n".join(css), "".join(body)
 
 
+# Hand-placed highlights on the existing pond/stream, not on the banks.
+# Each coordinate is a safe center for a tiny drifting pixel reflection.
+WATER_GLINTS = {
+    "cottage": (
+        (167, 146), (195, 152), (223, 158), (252, 150),
+        (280, 163), (310, 157), (340, 166), (365, 151),
+        (398, 150), (421, 161), (447, 151), (467, 165),
+        (490, 157), (523, 149), (549, 151), (573, 137),
+        (592, 145),
+    ),
+    "willow": (
+        (448, 106), (475, 111), (500, 119), (527, 123),
+        (549, 128), (578, 123), (606, 127), (633, 124),
+        (663, 130), (696, 131), (809, 146), (837, 155),
+        (865, 159), (891, 172), (917, 177), (943, 183),
+    ),
+}
+
+
+# Fixed pixel outlines traced from the warm reflection in the original
+# cottage artwork. Only these light pixels change in brightness. No water
+# surface or background image is ever translated, scaled, or distorted.
+SUN_REFLECTION_PIXELS = (
+    "M417 141h31v1h-31zM417 142h22v1h-22zM441 142h6v1h-6zM417 143h29v1h-29zM425 144h19v1h-19zM424 145h19v1h-19z",
+    "M412 146h3v1h-3zM416 146h31v1h-31zM408 147h43v1h-43zM408 148h44v1h-44zM408 149h44v1h-44zM409 150h43v1h-43z",
+    "M409 151h42v1h-42zM414 152h4v1h-4zM419 152h27v1h-27zM393 153h13v1h-13zM419 153h27v1h-27zM394 154h7v1h-7zM418 154h28v1h-28zM394 155h9v1h-9zM405 155h3v1h-3zM411 155h43v1h-43z",
+    "M394 156h8v1h-8zM409 156h43v1h-43zM394 157h8v1h-8zM408 157h44v1h-44zM408 158h44v1h-44zM408 159h43v1h-43zM411 160h40v1h-40z",
+    "M414 161h38v1h-38zM414 162h37v1h-37zM417 163h35v1h-35zM416 164h36v1h-36zM403 165h48v1h-48z",
+    "M403 166h38v1h-38zM442 166h8v1h-8zM403 167h32v1h-32zM404 168h31v1h-31zM420 169h15v1h-15zM420 170h20v1h-20z",
+    "M420 171h20v1h-20zM420 172h21v1h-21zM414 173h27v1h-27zM414 174h27v1h-27zM414 175h27v1h-27z",
+)
+
+
+def sun_reflection(seed):
+    """Soft, independently timed light changes at the painted reflection."""
+    rng = random.Random(f"{seed}:cottage:reflection-light")
+    pieces = ['<g class="sun-reflection" shape-rendering="crispEdges">']
+    for d in SUN_REFLECTION_PIXELS:
+        duration = rng.uniform(5.1, 8.6)
+        delay = -rng.uniform(0, duration)
+        pieces.append(f'<g class="sun-reflection-light" fill="#fff0b9" opacity=".15" '
+                      f'style="animation-duration:{duration:.2f}s;animation-delay:{delay:.2f}s">'
+                      f'<path d="{d}"/></g>')
+    pieces.append('</g>')
+    return "".join(pieces)
+
+
+def ambient_scenery(scene, seed):
+    """Small independent, self-contained scenery animations behind the cats."""
+    rng = random.Random(f"{seed}:{scene}:ambient")
+    highlights = []
+    for index, (x, y) in enumerate(WATER_GLINTS[scene]):
+        period = rng.uniform(5.2, 10.3)
+        delay = -rng.uniform(0, period)
+        gold = scene == "cottage" and 390 <= x <= 470
+        color = "#ffe8ac" if gold else ("#f9d8d9" if scene == "cottage" else "#d9f8ff")
+        # Mostly short ripples; two tiny glints elsewhere retain the pixel charm.
+        if index in (1, 14) and not gold:
+            shape = '<path d="M0 -2H1V-1H3V1H1V2H0V1H-2V-1H0Z"/>'
+        else:
+            half = rng.choice((2, 3, 5)) if not gold else rng.choice((3, 5, 7))
+            shape = f'<path d="M{-half} 0H{half}V1H{-half}Z"/>'
+        highlights.append(
+            f'<g transform="translate({x} {y})">'
+            f'<g class="water-shimmer" opacity=".19" fill="{color}" '
+            f'style="animation-duration:{period:.2f}s;animation-delay:{delay:.2f}s">'
+            f'{shape}</g></g>'
+        )
+    water = '<g class="water-reflections" shape-rendering="crispEdges">' + "".join(highlights) + '</g>'
+    if scene == "willow":
+        # Neither a chimney nor a lantern exists in this landscape.
+        return water
+
+    # Warm, restrained lighting for the tree lantern and cottage wall lantern.
+    # The central painted lantern stays intact; only the surrounding light pulses.
+    lighting = """
+<defs>
+  <radialGradient id="ambient-lantern-halo">
+    <stop offset="0" stop-color="#fff1b7" stop-opacity=".66"/>
+    <stop offset=".28" stop-color="#ffcc68" stop-opacity=".39"/>
+    <stop offset=".58" stop-color="#ffb34a" stop-opacity=".17"/>
+    <stop offset="1" stop-color="#ffb34a" stop-opacity="0"/>
+  </radialGradient>
+</defs>
+<g class="lantern-light" opacity=".68">
+  <ellipse cx="150" cy="104" rx="36" ry="32" fill="url(#ambient-lantern-halo)"/>
+  <ellipse cx="150" cy="104" rx="5" ry="6" fill="#fff4bc" opacity=".36"/>
+</g>
+<g class="lantern-light" opacity=".68" style="animation-delay:-2.1s">
+  <ellipse cx="764" cy="104" rx="25" ry="26" fill="url(#ambient-lantern-halo)"/>
+  <ellipse cx="764" cy="104" rx="3" ry="5" fill="#fff4bc" opacity=".3"/>
+</g>"""
+    # Keep the original painted smoke as a soft base and let quiet pixel wisps
+    # drift out of it toward the upper right. Staggered, seamless fade cycles.
+    smoke = ['<g class="chimney-smoke" shape-rendering="crispEdges">']
+    for x, y, delay, duration in (
+        (896, 13, -1.2, 5.6), (906, 10, -3.6, 6.1),
+        (917, 8, -4.5, 6.8), (928, 6, -2.7, 5.8),
+    ):
+        smoke.append(
+            f'<g transform="translate({x} {y})">'
+            f'<g class="smoke-wisp" opacity=".28" '
+            f'style="animation-duration:{duration}s;animation-delay:{delay}s">'
+            '<path d="M-7 -2H-4V-5H3V-3H7V0H5V3H-5V1H-7Z" fill="#f9d9dd"/>'
+            '<path d="M-4 -3H2V-1H5V1H-4Z" fill="#ffe8e3" opacity=".53"/>'
+            '</g></g>'
+        )
+    smoke.append('</g>')
+    return sun_reflection(seed) + water + lighting + "".join(smoke)
+
+
 MOTION_CSS = """
 .flower-bloom{transform-box:fill-box;transform-origin:center;animation:bloom .8s steps(4,end) both}
 @keyframes bloom{from{transform:scale(.25);opacity:0}to{transform:scale(1);opacity:1}}
@@ -374,6 +485,30 @@ MOTION_CSS = """
 .butterfly-left{transform-origin:right center}
 .butterfly-right{transform-origin:left center}
 @keyframes wing-flap{from{transform:scaleX(.55)}to{transform:scaleX(1)}}
+.water-shimmer{animation:water-shimmer 7s ease-in-out infinite}
+@keyframes water-shimmer{
+  0%,100%{opacity:.04}
+  25%{opacity:.15}
+  45%{opacity:.47}
+  72%{opacity:.20}
+}
+.sun-reflection-light{animation:sun-reflection-light 6.8s ease-in-out infinite}
+@keyframes sun-reflection-light{
+  0%,100%{fill:#dca87e;opacity:.12}
+  27%{fill:#ffe6b1;opacity:.31}
+  53%{fill:#fff8dc;opacity:.56}
+  79%{fill:#ffe6b1;opacity:.24}
+}
+.lantern-light{animation:lantern-light 5.6s ease-in-out infinite}
+@keyframes lantern-light{0%,100%{opacity:.34}28%{opacity:.96}60%{opacity:.56}77%{opacity:.81}}
+.smoke-wisp{animation:smoke-wisp 6s linear infinite}
+@keyframes smoke-wisp{
+  0%{opacity:0;transform:translate(0,2px)}
+  17%{opacity:.46}
+  50%{opacity:.39;transform:translate(8px,-3px)}
+  85%{opacity:.10}
+  100%{opacity:0;transform:translate(18px,-11px)}
+}
 @media(prefers-reduced-motion:reduce){g{animation:none!important}.flower-bloom{opacity:1;transform:none}}
 """
 
@@ -383,9 +518,10 @@ def render_garden(calendar, scene, seed="preview"):
     data = artwork(scene, "garden")
     name = LAYOUTS[scene]["name"]
     return f'''<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="{WIDTH}" height="{HEIGHT}" viewBox="0 0 {WIDTH} {HEIGHT}" role="img" aria-labelledby="title desc">
-<title id="title">{name} — Contribution Garden</title><desc id="desc">GitHub contributions bloom into flowers in a pixel garden; four cats wander, nap, groom and take turns chasing a butterfly through the garden.</desc>
+<title id="title">{name} — Contribution Garden</title><desc id="desc">GitHub contributions bloom into flowers in a pixel garden; four cats wander, nap, groom and take turns chasing a butterfly through the garden; the scenery gently comes to life.</desc>
 <style>{MOTION_CSS}{css}</style>
 <image width="{WIDTH}" height="{HEIGHT}" xlink:href="{data}" image-rendering="pixelated"/>
+{ambient_scenery(scene,seed)}
 {field(calendar,scene)}
 {cats}
 <text x="946" y="402" text-anchor="end" font-family="monospace" font-size="11" font-weight="bold" fill="#fce3b7" stroke="#263e35" stroke-width="2.3" paint-order="stroke fill">by LD</text>
